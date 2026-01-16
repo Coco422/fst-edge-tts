@@ -2,15 +2,14 @@ version: '3.8'
 
 services:
   edge-tts:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: hub.szmckj.cn/ray/fst-edge-tts:latest
     container_name: edge-tts-service
     ports:
       - "5050:8000"
     volumes:
       # 持久化缓存目录
       - ./cache:/app/cache
+    user: "1000:1000"  # 使用与容器内 appuser 相同的 UID/GID
     environment:
       # 服务配置
       - APP_NAME=Edge-TTS Service

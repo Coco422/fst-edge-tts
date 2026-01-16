@@ -1,5 +1,5 @@
 # 使用官方 Python 3.12 slim 镜像作为基础镜像
-FROM python:3.12-slim as base
+FROM python:3.12-slim AS base
 
 # 设置环境变量
 ENV PYTHONUNBUFFERED=1 \
@@ -25,7 +25,7 @@ RUN mkdir -p /app/cache
 # ============================================
 # Builder stage - 安装依赖
 # ============================================
-FROM base as builder
+FROM base AS builder
 
 # 复制项目配置文件
 COPY pyproject.toml uv.lock* ./
@@ -36,7 +36,7 @@ RUN uv sync --frozen --no-dev
 # ============================================
 # Runtime stage - 运行应用
 # ============================================
-FROM base as runtime
+FROM base AS runtime
 
 # 从 builder 阶段复制虚拟环境
 COPY --from=builder /app/.venv /app/.venv
@@ -56,7 +56,9 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 # 创建非 root 用户运行应用
 RUN useradd -m -u 1000 appuser && \
-    chown -R appuser:appuser /app
+    chown -R appuser:appuser /app && \
+    chmod -R 755 /app
+
 USER appuser
 
 # 启动命令

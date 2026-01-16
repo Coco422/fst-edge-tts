@@ -1,6 +1,6 @@
 # Edge-TTS FastAPI 服务
 
-基于 FastAPI 和 edge-tts 的文本转语音服务，支持透传请求、MD5 缓存和文件存储功能。
+基于 FastAPI 和 edge-tts 的文本转语音服务，支持透传请求、MD5 缓存和文件下载功能。
 
 ## 功能特性
 
@@ -13,47 +13,57 @@
 
 ## 快速开始
 
-### 方式 1: 使用 Docker（推荐）
+### 使用 Docker（推荐）
 
 ```bash
-# 构建并启动服务
-make build
-make run
+# 1. 登录到私有仓库
+docker login hub.szmckj.cn
 
-# 或使用 docker-compose
+# 2. 拉取并运行
 docker-compose up -d
+
+# 或直接运行
+docker run -d \
+  --name fst-edge-tts \
+  -p 5050:8000 \
+  -v ./cache:/app/cache \
+  hub.szmckj.cn/ray/fst-edge-tts:latest
 ```
 
-### 方式 2: 使用 uv（本地开发）
+### 本地开发
 
 ```bash
-# 安装依赖
+# 使用 uv
 uv sync
-
-# 启动服务
 uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+# 或使用 pip
+pip install -r requirements.txt
+python main.py
 ```
 
-### 方式 3: 传统方式
+服务将在 `http://localhost:5050` 启动（Docker）或 `http://localhost:8000`（本地）。
+
+## 构建 Docker 镜像
 
 ```bash
-# 安装依赖
-pip install -r requirements.txt
+# 多架构构建（ARM64 + AMD64）
+./build-and-push.sh
 
-# 启动服务
-python main.py
-# 或
-./start.sh
+# 或手动构建
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --tag hub.szmckj.cn/ray/fst-edge-tts:latest \
+  --push \
+  .
 ```
-
-服务将在 `http://localhost:8000` 启动。
 
 ## API 文档
 
 启动服务后，访问以下地址查看交互式 API 文档：
 
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+- Swagger UI: http://localhost:5050/docs
+- ReDoc: http://localhost:5050/redoc
 
 ## API 端点
 
@@ -62,7 +72,7 @@ python main.py
 **POST** `/tts`
 
 ```bash
-curl -X POST "http://localhost:8000/tts" \
+curl -X POST "http://localhost:5050/tts" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "你好，这是一个测试",
@@ -89,7 +99,7 @@ curl -X POST "http://localhost:8000/tts" \
 **POST** `/tts/stream`
 
 ```bash
-curl -X POST "http://localhost:8000/tts/stream" \
+curl -X POST "http://localhost:5050/tts/stream" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "你好，这是一个测试",
@@ -103,7 +113,7 @@ curl -X POST "http://localhost:8000/tts/stream" \
 **GET** `/voices`
 
 ```bash
-curl "http://localhost:8000/voices"
+curl "http://localhost:5050/voices"
 ```
 
 ### 4. 下载缓存的音频
@@ -111,7 +121,7 @@ curl "http://localhost:8000/voices"
 **GET** `/tts/download/{text_hash}`
 
 ```bash
-curl "http://localhost:8000/tts/download/abc123..." --output audio.mp3
+curl "http://localhost:5050/tts/download/abc123..." --output audio.mp3
 ```
 
 ### 5. 健康检查
@@ -119,7 +129,7 @@ curl "http://localhost:8000/tts/download/abc123..." --output audio.mp3
 **GET** `/health`
 
 ```bash
-curl "http://localhost:8000/health"
+curl "http://localhost:5050/health"
 ```
 
 ### 6. 清空缓存
@@ -127,7 +137,7 @@ curl "http://localhost:8000/health"
 **DELETE** `/cache`
 
 ```bash
-curl -X DELETE "http://localhost:8000/cache"
+curl -X DELETE "http://localhost:5050/cache"
 ```
 
 ## 请求参数说明
@@ -161,75 +171,18 @@ curl -X DELETE "http://localhost:8000/cache"
 fst-edge-tts/
 ├── main.py                  # 主服务文件
 ├── config.py                # 配置文件
-├── requirements.txt         # Python 依赖（传统方式）
+├── requirements.txt         # Python 依赖
 ├── pyproject.toml           # uv 项目配置
 ├── uv.lock                  # uv 依赖锁定文件
-├── Dockerfile               # 生产环境 Docker 镜像
-├── Dockerfile.dev           # 开发环境 Docker 镜像
+├── Dockerfile               # Docker 镜像
 ├── docker-compose.yml       # Docker Compose 配置
-├── docker-compose.dev.yml   # 开发环境 Compose 配置
+├── docker-compose.build.yml # 本地构建配置
+├── build-and-push.sh        # 构建推送脚本
 ├── .dockerignore            # Docker 忽略文件
 ├── .gitignore               # Git 忽略文件
-├── Makefile                 # Make 命令
 ├── README.md                # 说明文档
-├── start.sh                 # 启动脚本
-├── test_api.py              # API 测试脚本
 └── cache/                   # 缓存目录（自动创建）
 ```
-
-## Docker 使用
-
-### 使用 Make 命令（推荐）
-
-```bash
-# 查看所有可用命令
-make help
-
-# 构建镜像
-make build
-
-# 启动生产环境
-make run
-
-# 启动开发环境（支持热重载）
-make dev
-
-# 查看日志
-make logs
-
-# 停止服务
-make stop
-
-# 清理所有容器和镜像
-make clean
-
-# 进入容器 shell
-make shell
-
-# 查看健康状态
-make health
-```
-
-### 使用 Docker Compose
-
-```bash
-# 生产环境
-docker-compose up -d              # 启动
-docker-compose logs -f            # 查看日志
-docker-compose down               # 停止
-
-# 开发环境（支持热重载）
-docker-compose -f docker-compose.dev.yml up
-```
-
-### Docker 特性
-
-- ✅ **多阶段构建**：优化镜像大小
-- ✅ **使用 uv**：快速依赖安装
-- ✅ **非 root 用户**：安全运行
-- ✅ **健康检查**：自动监控服务状态
-- ✅ **持久化存储**：缓存目录挂载
-- ✅ **开发模式**：支持代码热重载
 
 ## 缓存机制
 
@@ -255,7 +208,7 @@ import requests
 
 # 方式 1: 生成 TTS（JSON 响应）
 response = requests.post(
-    "http://localhost:8000/tts",
+    "http://localhost:5050/tts",
     json={
         "text": "你好，世界！",
         "voice": "zh-CN-XiaoxiaoNeural",
@@ -269,13 +222,13 @@ print(f"Cached: {data['cached']}")
 
 # 方式 2: 下载音频文件
 text_hash = data['text_hash']
-audio_response = requests.get(f"http://localhost:8000/tts/download/{text_hash}")
+audio_response = requests.get(f"http://localhost:5050/tts/download/{text_hash}")
 with open("output.mp3", "wb") as f:
     f.write(audio_response.content)
 
 # 方式 3: 直接流式获取
 stream_response = requests.post(
-    "http://localhost:8000/tts/stream",
+    "http://localhost:5050/tts/stream",
     json={
         "text": "你好，世界！",
         "voice": "zh-CN-XiaoxiaoNeural"
@@ -284,6 +237,13 @@ stream_response = requests.post(
 with open("output2.mp3", "wb") as f:
     f.write(stream_response.content)
 ```
+
+## Docker 镜像信息
+
+- **镜像地址**: `hub.szmckj.cn/ray/fst-edge-tts:latest`
+- **支持架构**: AMD64 (x86_64) 和 ARM64
+- **基础镜像**: Python 3.12 slim
+- **预计大小**: ~200-300MB（压缩后）
 
 ## 注意事项
 
