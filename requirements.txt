@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+edge-tts
+pydantic
+python-multipart
+aiofiles

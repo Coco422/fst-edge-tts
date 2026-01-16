@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  edge-tts:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: edge-tts-service
+    ports:
+      - "5050:8000"
+    volumes:
+      # 持久化缓存目录
+      - ./cache:/app/cache
+    environment:
+      # 服务配置
+      - APP_NAME=Edge-TTS Service
+      - HOST=0.0.0.0
+      - PORT=8000
+      # 目录配置
+      - CACHE_DIR=/app/cache
+      # TTS 默认配置
+      - DEFAULT_VOICE=zh-CN-XiaoxiaoNeural
+      - DEFAULT_RATE=+0%
+      - DEFAULT_VOLUME=+0%
+      - DEFAULT_PITCH=+0Hz
+      # 缓存配置
+      - ENABLE_CACHE=true
+      - MAX_CACHE_SIZE_MB=1000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - edge-tts-network
+
+networks:
+  edge-tts-network:
+    driver: bridge
