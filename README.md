@@ -4,6 +4,7 @@
 
 ## 功能特性
 
+- ✅ **OpenAI API 兼容**：完全兼容 OpenAI TTS API 规范
 - ✅ **透传 TTS 请求**：接收请求后调用 edge-tts 生成语音
 - ✅ **智能缓存**：使用 MD5 哈希判断文本重复，避免重复生成
 - ✅ **流式返回**：支持直接返回音频文件流
@@ -67,7 +68,53 @@ docker buildx build \
 
 ## API 端点
 
-### 1. 生成 TTS（JSON 响应）
+### OpenAI 兼容接口
+
+#### 1. 生成语音（OpenAI 风格）
+
+**POST** `/v1/audio/speech`
+
+```bash
+curl -X POST "http://localhost:5050/v1/audio/speech" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "tts-1",
+    "input": "你好，世界！",
+    "voice": "nova",
+    "speed": 1.0
+  }' \
+  --output speech.mp3
+```
+
+支持的语音：
+- `alloy` - 男声，年轻
+- `echo` - 男声，成熟
+- `fable` - 女声，活泼
+- `onyx` - 男声，新闻播报
+- `nova` - 女声，温柔
+- `shimmer` - 女声，甜美
+
+也支持直接使用 Edge TTS 语音名称，如 `zh-CN-XiaoxiaoNeural`。
+
+#### 2. 列出模型
+
+**GET** `/v1/models`
+
+```bash
+curl "http://localhost:5050/v1/models"
+```
+
+#### 3. 列出语音
+
+**GET** `/v1/voices`
+
+```bash
+curl "http://localhost:5050/v1/voices"
+```
+
+### 原生接口
+
+#### 1. 生成 TTS（JSON 响应）
 
 **POST** `/tts`
 
@@ -202,6 +249,31 @@ fst-edge-tts/
 - 返回 MP3 格式音频文件
 
 ## Python 调用示例
+
+### 使用 OpenAI Python 客户端（推荐）
+
+```python
+from openai import OpenAI
+
+# 配置客户端指向本地服务
+client = OpenAI(
+    api_key="dummy-key",  # 可以是任意值
+    base_url="http://localhost:5050/v1"
+)
+
+# 生成语音
+response = client.audio.speech.create(
+    model="tts-1",
+    voice="nova",
+    input="你好，世界！这是使用 OpenAI 客户端的测试。",
+    speed=1.0
+)
+
+# 保存到文件
+response.stream_to_file("output.mp3")
+```
+
+### 使用 requests 库
 
 ```python
 import requests

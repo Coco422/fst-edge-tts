@@ -10,15 +10,21 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import edge_tts
 
+# 导入 OpenAI 兼容路由
+from routers import openai_tts
+
 # 配置
 CACHE_DIR = Path("./cache")
 CACHE_DIR.mkdir(exist_ok=True)
 
 app = FastAPI(
     title="Edge-TTS Service",
-    description="基于 Edge-TTS 的文本转语音服务，支持 MD5 缓存",
+    description="基于 Edge-TTS 的文本转语音服务，支持 MD5 缓存和 OpenAI API 兼容",
     version="1.0.0"
 )
+
+# 注册 OpenAI 兼容路由
+app.include_router(openai_tts.router)
 
 
 class TTSRequest(BaseModel):
