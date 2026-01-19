@@ -48,13 +48,13 @@ cache/
 .gitattributes
 
 # Docker
-Dockerfile
+Dockerfile*
 .dockerignore
-docker-compose.yml
+docker-compose*.yml
 
 # 文档和测试
 README.md
-test_api.py
+tests/
 *.md
 
 # 临时文件
@@ -66,3 +66,6 @@ Thumbs.db
 # 音频文件
 *.mp3
 *.wav
+
+# 构建脚本
+build-and-push.sh

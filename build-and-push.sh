@@ -9,7 +9,7 @@ set -e
 REGISTRY="hub.szmckj.cn"
 PROJECT="ray"
 IMAGE_NAME="fst-edge-tts"
-VERSION="latest"
+VERSION="v2"
 FULL_IMAGE_NAME="${REGISTRY}/${PROJECT}/${IMAGE_NAME}:${VERSION}"
 
 echo "======================================"
